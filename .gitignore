@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
+chroma_db/
+reports/*.pdf
