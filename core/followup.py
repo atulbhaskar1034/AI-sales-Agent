@@ -305,12 +305,13 @@ def plan_followups(
 # ---------------------------------------------------------------------------
 
 def start_scheduler(interval_minutes: int = 3) -> Any:
-    """Start a singleton BackgroundScheduler that runs plan_followups periodically."""
+    """Start a singleton BackgroundScheduler for follow-ups and daily reports."""
     global _SCHEDULER
     if _SCHEDULER is not None and getattr(_SCHEDULER, "running", False):
         return _SCHEDULER
 
     from apscheduler.schedulers.background import BackgroundScheduler
+    from core import reporting
 
     scheduler = BackgroundScheduler(daemon=True)
     scheduler.add_job(
@@ -318,6 +319,14 @@ def start_scheduler(interval_minutes: int = 3) -> Any:
         "interval",
         minutes=interval_minutes,
         id="voltride_followup_job",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        reporting.generate_and_save_report,
+        "cron",
+        hour=20,
+        minute=5,
+        id="voltride_daily_report_job",
         replace_existing=True,
     )
     scheduler.start()
