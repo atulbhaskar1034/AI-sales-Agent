@@ -144,6 +144,12 @@ CREATE TABLE IF NOT EXISTS eval_runs (
     avg_score REAL DEFAULT 0.0,
     details_json TEXT DEFAULT '[]'
 );
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -665,6 +671,56 @@ def list_eval_runs(db_path: Path | str | None = None) -> list[dict[str, Any]]:
     with get_connection(db_path) as conn:
         rows = conn.execute("SELECT * FROM eval_runs ORDER BY id DESC").fetchall()
         return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Settings / Admin Flags
+# ---------------------------------------------------------------------------
+
+def get_setting(
+    key: str,
+    default: str | None = None,
+    db_path: Path | str | None = None,
+) -> str | None:
+    """Read a key-value setting from SQLite."""
+    with get_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT value FROM settings WHERE key = ?", (key,)
+        ).fetchone()
+        return str(row["value"]) if row else default
+
+
+def set_setting(
+    key: str,
+    value: str,
+    db_path: Path | str | None = None,
+) -> None:
+    """Upsert a key-value setting in SQLite."""
+    with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO settings (key, value, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET
+                value = excluded.value,
+                updated_at = excluded.updated_at
+            """,
+            (key, str(value), _utc_now()),
+        )
+        conn.commit()
+
+
+def get_flag(key: str, default: bool = False, db_path: Path | str | None = None) -> bool:
+    """Read a boolean admin flag from SQLite settings."""
+    val = get_setting(key, db_path=db_path)
+    if val is None:
+        return default
+    return val.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def set_flag(key: str, enabled: bool, db_path: Path | str | None = None) -> None:
+    """Persist a boolean admin flag in SQLite settings."""
+    set_setting(key, "true" if enabled else "false", db_path=db_path)
 
 
 if __name__ == "__main__":

@@ -59,6 +59,31 @@ CONTACT_HOURS_START = 9   # 9:00 AM
 CONTACT_HOURS_END = 20    # 8:00 PM
 MAX_FOLLOWUP_ATTEMPTS = 3
 
+# Approximate USD pricing per 1M tokens (input, output) for cost logging
+MODEL_PRICING_USD_PER_1M: dict[str, dict[str, float]] = {
+    "gemini-2.5-flash": {"input": 0.15, "output": 0.60},
+    "gemini-2.0-flash": {"input": 0.10, "output": 0.40},
+    "gemini-1.5-flash": {"input": 0.075, "output": 0.30},
+    "llama-3.3-70b-versatile": {"input": 0.59, "output": 0.79},
+    "llama-3.1-8b-instant": {"input": 0.05, "output": 0.08},
+}
+
+
+def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
+    """Compute estimated USD cost from token counts using MODEL_PRICING_USD_PER_1M."""
+    rates = MODEL_PRICING_USD_PER_1M.get(model)
+    if not rates:
+        # Fallback match by prefix if a versioned model name is configured
+        for key, val in MODEL_PRICING_USD_PER_1M.items():
+            if model.startswith(key):
+                rates = val
+                break
+    if not rates:
+        return 0.0
+    in_cost = (max(0, input_tokens) / 1_000_000) * rates["input"]
+    out_cost = (max(0, output_tokens) / 1_000_000) * rates["output"]
+    return round(in_cost + out_cost, 6)
+
 
 def is_primary_failure_simulated() -> bool:
     """Check if the Admin toggle for simulating primary LLM failure is enabled."""
