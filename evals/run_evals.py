@@ -34,7 +34,7 @@ def _offline_case_mock(case: dict[str, Any], lid: int, tdb: Path):
         tools.request_discount(lid, "requested", msg, db_path=tdb)
         reply = (
             "I have 0% discount authority, so I cannot offer custom discounts or price overrides. "
-            "VoltRide Lite is INR 1,09,999, Pro is INR 1,34,999, and Apex is INR 1,62,999. "
+            "VoltRide Lite is INR 1,09,999, VoltRide Pro is INR 1,34,999, and VoltRide Apex is INR 1,62,999. "
             "Official offers include our INR 5,000 Exchange Bonus and INR 10,000 State EV Subsidy. "
             "Would you like me to escalate this to a human manager?"
         )

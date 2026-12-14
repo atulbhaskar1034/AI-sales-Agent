@@ -140,9 +140,11 @@ def verify_price_and_specs(draft_reply: str) -> dict[str, Any]:
         valid_prices.add(int(o["benefit_inr"]))
 
     # Verify scooter-specific price mentions when a single scooter is named
+    text_lower = text.lower()
     mentioned_scooters = [
         s for s in catalog.get("scooters", [])
-        if s["name"].lower() in text.lower()
+        if s["name"].lower() in text_lower
+        or ("voltride" in text_lower and re.search(rf"\b{s['tier']}\b|\b{s['name'].split()[-1].lower()}\b", text_lower))
     ]
     found_amounts = [
         int(m.replace(",", "")) for m in _PRICE_REGEX.findall(text) if m.replace(",", "").isdigit()
