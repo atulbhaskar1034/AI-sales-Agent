@@ -4,7 +4,7 @@ VoltRide AI Sales Agent — Streamlit Entry Point.
 
 import streamlit as st
 
-from core import config, db, rag
+from core import config, db, followup, rag
 
 st.set_page_config(
     page_title="VoltRide AI Sales Agent",
@@ -15,10 +15,11 @@ st.set_page_config(
 
 @st.cache_resource
 def _bootstrap() -> None:
-    """Initialize SQLite DB, seed synthetic leads, and ensure ChromaDB index."""
+    """Initialize SQLite DB, seed synthetic leads, ensure ChromaDB index, and start scheduler."""
     db.init_db()
     db.seed_leads()
     rag.ensure_index(force_rebuild=False)
+    followup.start_scheduler(interval_minutes=3)
 
 
 _bootstrap()
